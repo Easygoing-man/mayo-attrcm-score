@@ -1,0 +1,304 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Mayo ATTR-CM Score 計算器</title>
+  <style>
+    :root{
+      --bg:#0b1220;
+      --card:#101a33;
+      --muted:#a8b3cf;
+      --text:#eef2ff;
+      --accent:#60a5fa;
+      --good:#22c55e;
+      --mid:#f59e0b;
+      --bad:#ef4444;
+      --line:rgba(255,255,255,.08);
+    }
+    body{margin:0;background:linear-gradient(180deg,#050814,var(--bg));color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans TC",Arial;}
+    .wrap{max-width:980px;margin:0 auto;padding:28px 16px 40px;}
+    h1{font-size:24px;margin:0 0 8px;}
+    .sub{color:var(--muted);margin:0 0 18px;line-height:1.4}
+    .grid{display:grid;grid-template-columns:1.2fr .8fr;gap:14px;}
+    @media (max-width:880px){.grid{grid-template-columns:1fr;}}
+    .card{background:rgba(16,26,51,.92);border:1px solid var(--line);border-radius:16px;padding:16px 16px 14px;box-shadow:0 10px 25px rgba(0,0,0,.35);}
+    .section-title{font-weight:700;margin:0 0 10px;font-size:15px;color:#cfe3ff}
+    .row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;border-top:1px dashed var(--line);}
+    .row:first-of-type{border-top:none;padding-top:0}
+    label{display:flex;gap:10px;align-items:flex-start;cursor:pointer;flex:1}
+    input[type="checkbox"]{transform:translateY(2px);accent-color:var(--accent);}
+    select, input[type="number"]{
+      background:#0b1430;border:1px solid var(--line);color:var(--text);
+      border-radius:10px;padding:8px 10px;min-width:170px;
+    }
+    .hint{color:var(--muted);font-size:12px;margin-top:4px;line-height:1.35}
+    .pill{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);
+      border-radius:999px;padding:6px 10px;font-size:12px;color:var(--muted)}
+    .scorebox{display:flex;flex-direction:column;gap:10px}
+    .big{font-size:44px;font-weight:800;letter-spacing:.5px}
+    .risk{font-size:14px;font-weight:700}
+    .risk.good{color:var(--good)}
+    .risk.mid{color:var(--mid)}
+    .risk.bad{color:var(--bad)}
+    .next{background:#0b1430;border:1px solid var(--line);border-radius:14px;padding:12px;line-height:1.45}
+    .btns{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px}
+    button{
+      background:#0b1430;border:1px solid var(--line);color:var(--text);
+      border-radius:12px;padding:9px 12px;cursor:pointer;
+    }
+    button:hover{border-color:rgba(96,165,250,.7)}
+    .small{font-size:12px;color:var(--muted)}
+    .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+    @media (max-width:520px){.two{grid-template-columns:1fr}}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>Mayo ATTR-CM Score 計算器（教學/篩檢用）</h1>
+    <p class="sub">
+      依據 Mayo ATTR-CM score 變項快速加總分數並分層：≤3 / 4–5 / ≥6。<br>
+      注意：此工具為輔助決策，不取代臨床判斷；仍需臨床評估排除 AL amyloidosis。
+    </p>
+
+    <div class="grid">
+      <!-- Inputs -->
+      <div class="card">
+        <div class="section-title">輸入/勾選資料</div>
+
+        <div class="row">
+          <div style="flex:1">
+            <div><b>年齡</b>（Age）</div>
+            <div class="hint">選擇區間後自動加分</div>
+          </div>
+          <select id="age">
+            <option value="0">＜60（0）</option>
+            <option value="2">60–69（+2）</option>
+            <option value="3">70–79（+3）</option>
+            <option value="4">≥80（+4）</option>
+          </select>
+        </div>
+
+        <div class="row">
+          <label>
+            <input id="male" type="checkbox" />
+            <div>
+              <b>男性</b>（Male） <span class="pill">+2</span>
+              <div class="hint">勾選即加 2 分</div>
+            </div>
+          </label>
+        </div>
+
+        <div class="row">
+          <label>
+            <input id="htn" type="checkbox" />
+            <div>
+              <b>高血壓病史</b>（HTN） <span class="pill">−1</span>
+              <div class="hint">注意是扣分</div>
+            </div>
+          </label>
+        </div>
+
+        <div class="row">
+          <label style="flex:1">
+            <input id="rwtHigh" type="checkbox" />
+            <div>
+              <b>RWT &gt; 0.57</b> <span class="pill">+2</span>
+              <div class="hint">可直接勾選；或使用下方輸入自動計算 RWT</div>
+            </div>
+          </label>
+        </div>
+
+        <div class="row">
+          <div style="flex:1">
+            <div><b>RWT 自動計算（選填）</b></div>
+            <div class="hint">輸入 IVSd、PWd、LVIDd（mm）後自動算 RWT = (IVS+PW)/LVIDd，並自動勾選/取消 RWT&gt;0.57</div>
+          </div>
+        </div>
+
+        <div class="two">
+          <div>
+            <div class="small">IVSd（室間隔，mm）</div>
+            <input id="ivs" type="number" min="0" step="0.1" placeholder="例如 14" />
+          </div>
+          <div>
+            <div class="small">PWd（後壁，mm）</div>
+            <input id="pw" type="number" min="0" step="0.1" placeholder="例如 13" />
+          </div>
+          <div>
+            <div class="small">LVIDd（左室內徑，mm）</div>
+            <input id="lvidd" type="number" min="0" step="0.1" placeholder="例如 44" />
+          </div>
+          <div>
+            <div class="small">計算出的 RWT</div>
+            <input id="rwtOut" type="number" disabled />
+          </div>
+        </div>
+
+        <div style="height:8px"></div>
+
+        <div class="row">
+          <label>
+            <input id="pwtHigh" type="checkbox" />
+            <div>
+              <b>後壁厚 ≥ 12 mm</b>（Posterior wall ≥12） <span class="pill">+1</span>
+              <div class="hint">心超後壁厚達標即勾選</div>
+            </div>
+          </label>
+        </div>
+
+        <div class="row">
+          <label>
+            <input id="efLow" type="checkbox" />
+            <div>
+              <b>LVEF &lt; 60%</b> <span class="pill">+1</span>
+              <div class="hint">EF 仍可能在 50–60%：此門檻用來捕捉早期功能下降</div>
+            </div>
+          </label>
+        </div>
+
+        <div class="btns">
+          <button id="reset">清除重填</button>
+          <button id="copy">複製結果</button>
+        </div>
+        <div class="small" id="copyMsg" style="margin-top:8px;"></div>
+      </div>
+
+      <!-- Output -->
+      <div class="card">
+        <div class="section-title">結果</div>
+        <div class="scorebox">
+          <div>
+            <div class="small">Mayo ATTR-CM Score</div>
+            <div class="big" id="score">0</div>
+          </div>
+
+          <div>
+            <div class="risk good" id="risk">低風險（Score ≤3）</div>
+            <div class="next" id="nextStep"></div>
+          </div>
+
+          <div class="small" style="border-top:1px dashed var(--line);padding-top:10px;">
+            分層建議（可依院內 SOP 調整）：<br>
+            • ≤3：可合理停止 ATTR-CM 診斷流程（但仍需臨床判斷排除 AL）<br>
+            • 4–5：中間風險，依 red flags / echo 幾何與臨床判斷決定是否進一步檢查<br>
+            • ≥6：高風險，建議進入診斷流程（先排除 AL，再安排 PYP 等）
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+<script>
+  const el = (id) => document.getElementById(id);
+
+  const age = el("age");
+  const male = el("male");
+  const htn = el("htn");
+  const rwtHigh = el("rwtHigh");
+  const pwtHigh = el("pwtHigh");
+  const efLow = el("efLow");
+
+  const ivs = el("ivs");
+  const pw = el("pw");
+  const lvidd = el("lvidd");
+  const rwtOut = el("rwtOut");
+
+  const scoreEl = el("score");
+  const riskEl = el("risk");
+  const nextEl = el("nextStep");
+  const copyMsg = el("copyMsg");
+
+  function computeRWT(){
+    const iv = parseFloat(ivs.value);
+    const p = parseFloat(pw.value);
+    const lv = parseFloat(lvidd.value);
+    if([iv,p,lv].every(x => Number.isFinite(x)) && lv > 0){
+      const rwt = (iv + p) / lv; // paper-style RWT
+      rwtOut.value = rwt.toFixed(2);
+      // auto-toggle rwtHigh
+      rwtHigh.checked = rwt > 0.57;
+    } else {
+      rwtOut.value = "";
+    }
+  }
+
+  function calcScore(){
+    let s = 0;
+    s += parseInt(age.value, 10);
+    if(male.checked) s += 2;
+    if(htn.checked) s -= 1;
+    if(rwtHigh.checked) s += 2;
+    if(pwtHigh.checked) s += 1;
+    if(efLow.checked) s += 1;
+
+    scoreEl.textContent = s;
+
+    // risk tier + recommendations
+    if(s <= 3){
+      riskEl.textContent = "低風險（Score ≤3）";
+      riskEl.className = "risk good";
+      nextEl.innerHTML =
+        "• 可合理排除 ATTR-CM，停止 ATTR 診斷流程<br>" +
+        "• 仍需依臨床情境評估並排除 AL amyloidosis（IFE/FLC）";
+    } else if(s <= 5){
+      riskEl.textContent = "中間風險（Score 4–5）";
+      riskEl.className = "risk mid";
+      nextEl.innerHTML =
+        "• 不能安全排除 ATTR-CM<br>" +
+        "• 建議再評估 red flags、echo 幾何、心臟 MRI/strain（如可得）<br>" +
+        "• 視情況排除 AL（IFE/FLC）並考慮安排 PYP";
+    } else {
+      riskEl.textContent = "高風險（Score ≥6）";
+      riskEl.className = "risk bad";
+      nextEl.innerHTML =
+        "• 建議進入診斷流程<br>" +
+        "• 先排除 AL amyloidosis（IFE/FLC）<br>" +
+        "• 若無單株蛋白，安排 99mTc-PYP（或依院內流程）";
+    }
+  }
+
+  function copyResult(){
+    const s = scoreEl.textContent;
+    const risk = riskEl.textContent;
+    const lines = [
+      `Mayo ATTR-CM Score: ${s}`,
+      `Risk tier: ${risk}`,
+      `Inputs: age(${age.options[age.selectedIndex].text}), male(${male.checked}), HTN(${htn.checked}), RWT>0.57(${rwtHigh.checked}), PWT≥12(${pwtHigh.checked}), EF<60(${efLow.checked})`,
+      `RWT(calc): ${rwtOut.value || "N/A"}`
+    ];
+    navigator.clipboard.writeText(lines.join("\n")).then(()=>{
+      copyMsg.textContent = "已複製到剪貼簿。";
+      setTimeout(()=>copyMsg.textContent="", 1800);
+    }).catch(()=>{
+      copyMsg.textContent = "複製失敗（瀏覽器權限限制）。";
+      setTimeout(()=>copyMsg.textContent="", 1800);
+    });
+  }
+
+  // listeners
+  [age, male, htn, rwtHigh, pwtHigh, efLow].forEach(x => x.addEventListener("change", calcScore));
+  [ivs, pw, lvidd].forEach(x => x.addEventListener("input", ()=>{ computeRWT(); calcScore(); }));
+
+  el("reset").addEventListener("click", ()=>{
+    age.value = "0";
+    male.checked = false;
+    htn.checked = false;
+    rwtHigh.checked = false;
+    pwtHigh.checked = false;
+    efLow.checked = false;
+    ivs.value = "";
+    pw.value = "";
+    lvidd.value = "";
+    rwtOut.value = "";
+    copyMsg.textContent = "";
+    calcScore();
+  });
+
+  el("copy").addEventListener("click", copyResult);
+
+  // init
+  calcScore();
+</script>
+</body>
+</html>
